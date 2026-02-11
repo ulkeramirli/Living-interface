@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion, useScroll, useSpring } from "framer-motion";
 import Tilt from "react-parallax-tilt";
 
@@ -9,6 +9,61 @@ import CustomCursor from "../components/CustomCursor";
 import RevealText from "../components/RevealText";
 import MagneticButton from "../components/MagneticButton";
 
+/* =========================
+   Particle Background Component (only client)
+========================== */
+function ParticleBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const particles = Array.from({ length: 120 }).map(() => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 2 + 1,
+      vx: (Math.random() - 0.5) * 0.5,
+      vy: (Math.random() - 0.5) * 0.5,
+    }));
+
+    function animate() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0 || p.x > width) p.vx *= -1;
+        if (p.y < 0 || p.y > height) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.1)";
+        ctx.fill();
+      });
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    const handleResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  return <canvas ref={canvasRef} className="fixed inset-0 w-full h-full pointer-events-none z-[-1]" />;
+}
+
+/* =========================
+   Home Page Component
+========================== */
 export default function Home() {
   /* SCROLL PROGRESS */
   const { scrollYProgress } = useScroll();
@@ -29,7 +84,6 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-black text-white perspective-[1000px]">
-
       {/* Scroll Progress */}
       <motion.div
         style={{ scaleX }}
@@ -40,43 +94,8 @@ export default function Home() {
       <CustomCursor />
       <CursorGlow />
 
-      {/* Background Particles */}
-      <canvas
-        id="particle-bg"
-        className="fixed inset-0 w-full h-full pointer-events-none z-[-1]"
-      />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-          const canvas = document.getElementById('particle-bg');
-          const ctx = canvas.getContext('2d');
-          let width = canvas.width = window.innerWidth;
-          let height = canvas.height = window.innerHeight;
-          const particles = [];
-          for(let i=0;i<120;i++){
-            particles.push({x:Math.random()*width,y:Math.random()*height,r:Math.random()*2+1,vx:(Math.random()-0.5)*0.5,vy:(Math.random()-0.5)*0.5});
-          }
-          function animate(){
-            ctx.clearRect(0,0,width,height);
-            particles.forEach(p=>{
-              p.x += p.vx; p.y += p.vy;
-              if(p.x<0||p.x>width)p.vx*=-1;
-              if(p.y<0||p.y>height)p.vy*=-1;
-              ctx.beginPath();
-              ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
-              ctx.fillStyle = 'rgba(255,255,255,0.1)';
-              ctx.fill();
-            });
-            requestAnimationFrame(animate);
-          }
-          animate();
-          window.addEventListener('resize',()=>{
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-          });
-          `,
-        }}
-      />
+      {/* Particle Background */}
+      <ParticleBackground />
 
       {/* Subtle Noise */}
       <div
@@ -115,21 +134,19 @@ export default function Home() {
           </motion.p>
 
           <Tilt tiltMaxAngleX={6} tiltMaxAngleY={6} scale={1.02}>
-            <MagneticButton>
-              Enter Experience
-            </MagneticButton>
+            <MagneticButton>Enter Experience</MagneticButton>
           </Tilt>
         </motion.div>
 
         {/* Floating Gradient Lines */}
         <motion.div
           className="absolute w-1/3 h-1 bg-linear-to-r from-pink-500 via-purple-500 to-blue-500 opacity-40 blur-xl rounded-full"
-          animate={{ y: [0, -100, 0, 100, 0], rotate: [0, 45, 90, 45, 0] }}
+          animate={{ y: [0, -50, 0, 50, 0] }}
           transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
         />
         <motion.div
           className="absolute w-1/4 h-1 bg-linear-to-r from-purple-500 via-pink-500 to-red-500 opacity-30 blur-lg rounded-full bottom-10"
-          animate={{ y: [0, 50, 0, -50, 0], rotate: [0, 30, 60, 30, 0] }}
+          animate={{ y: [0, 50, 0, -50, 0] }}
           transition={{ duration: 40, repeat: Infinity, ease: "easeInOut" }}
         />
       </section>
@@ -138,7 +155,7 @@ export default function Home() {
       <section className="min-h-screen flex items-center justify-center relative">
         <motion.div
           className="absolute w-40 h-40 bg-pink-600 rounded-full blur-2xl opacity-20 will-change-transform"
-          animate={{ x: [0, -80, 80, 0], y: [0, 80, -80, 0] }}
+          animate={{ x: [0, 80, 0, -80, 0], y: [0, 80, 0, -80, 0] }}
           transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
         />
 
@@ -165,27 +182,22 @@ export default function Home() {
       {/* GLASS CARDS */}
       <section className="min-h-screen flex items-center justify-center relative px-6">
         <div className="grid md:grid-cols-3 gap-8 z-10">
-         {["Speed", "Emotion", "Intelligence"].map((item, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 80, rotate: 0 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                delay: i * 0.2,
-                type: "tween",   
-                  duration: 0.8
-                }}
-                whileHover={{ scale: 1.05, y: -10, rotate: 2 }}
-                className="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-8 w-70 h-50 shadow-2xl cursor-pointer"
-              >
-                <h3 className="text-xl font-semibold mb-4">{item}</h3>
-                <p className="text-gray-400 text-sm leading-relaxed">
-                  The interface adapts dynamically and evolves based on behavioral signals.
-                </p>
-              </motion.div>
-            ))}
-
+          {["Speed", "Emotion", "Intelligence"].map((item, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 80 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.2, duration: 0.8, type: "tween" }}
+              whileHover={{ scale: 1.05, y: -10 }}
+              className="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-8 w-70 h-50 shadow-2xl cursor-pointer"
+            >
+              <h3 className="text-xl font-semibold mb-4">{item}</h3>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                The interface adapts dynamically and evolves based on behavioral signals.
+              </p>
+            </motion.div>
+          ))}
         </div>
       </section>
     </main>
